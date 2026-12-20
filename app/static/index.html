@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeLens AI — Automated Code Review &amp; Quality Platform</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">&lt;/&gt;</div>
+      <div>
+        <h1>CodeLens <span class="accent">AI</span></h1>
+        <p class="subtitle">Python &amp; SQL Static Review · Security Gate · Quality Analytics</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="modeBadge" class="pill pill-muted">Checking engine…</span>
+      <a href="/docs" target="_blank" rel="noopener" class="btn btn-ghost">Swagger API ↗</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <section class="kpi-strip" aria-label="Workspace analytics">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Reviews</span>
+        <span id="kpiTotal" class="kpi-value">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Average Score</span>
+        <span id="kpiAvg" class="kpi-value">—</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Findings Logged</span>
+        <span id="kpiFindings" class="kpi-value">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Secrets Redacted</span>
+        <span id="kpiSecrets" class="kpi-value kpi-safe">0</span>
+      </div>
+    </section>
+
+    <!-- Main Workbench -->
+    <section class="workbench">
+      <!-- Editor Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Code Input</h2>
+          <div class="sample-bar">
+            <span class="sample-label">Samples:</span>
+            <button type="button" class="chip" data-sample="insecure_py">Insecure Python</button>
+            <button type="button" class="chip" data-sample="complex_py">Complex Function</button>
+            <button type="button" class="chip" data-sample="unsafe_sql">Unsafe SQL</button>
+            <button type="button" class="chip" data-sample="clean_py">Clean Python</button>
+          </div>
+        </div>
+
+        <div class="meta-row">
+          <input id="titleInput" type="text" placeholder="Review title (e.g., auth_service.py PR #42)" maxlength="120" />
+          <select id="languageSelect" aria-label="Language">
+            <option value="auto">Auto-detect</option>
+            <option value="python">Python</option>
+            <option value="sql">SQL</option>
+          </select>
+          <label class="btn btn-ghost file-btn">
+            Upload File
+            <input id="fileInput" type="file" accept=".py,.sql,.txt" hidden />
+          </label>
+        </div>
+
+        <textarea
+          id="codeInput"
+          spellcheck="false"
+          placeholder="Paste Python or SQL code here, load a sample above, or upload a .py / .sql file…"
+        ></textarea>
+
+        <div class="editor-footer">
+          <span id="charCount" class="muted">0 chars · Secrets are auto-redacted before storage or LLM handoff</span>
+          <div class="editor-buttons">
+            <button type="button" id="clearBtn" class="btn btn-ghost">Clear</button>
+            <button type="button" id="analyzeBtn" class="btn btn-primary">Run Code Review</button>
+          </div>
+        </div>
+        <div id="errorBanner" class="banner banner-error hidden" role="alert"></div>
+      </div>
+
+      <!-- Results Panel -->
+      <div class="panel" id="resultsPanel">
+        <div class="panel-header">
+          <h2>Review Report</h2>
+          <div id="exportActions" class="export-actions hidden">
+            <button type="button" id="copyMdBtn" class="btn btn-ghost btn-sm">Copy Markdown</button>
+            <button type="button" id="downloadMdBtn" class="btn btn-ghost btn-sm">Download .md</button>
+          </div>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">⌕</div>
+          <h3>Ready to inspect code</h3>
+          <p>Paste a Python module or SQL script (or click a sample chip) and run a review to inspect AST complexity, OWASP risks, secret leaks, and actionable fixes.</p>
+        </div>
+
+        <div id="reportContent" class="hidden">
+          <div class="score-hero">
+            <div class="score-ring" id="scoreRing">
+              <div class="score-inner">
+                <span id="scoreValue" class="score-number">0</span>
+                <span id="gradeValue" class="score-grade">Grade —</span>
+              </div>
+            </div>
+            <div class="score-meta">
+              <div class="report-title-row">
+                <h3 id="reportTitle">Review</h3>
+                <span id="langBadge" class="pill pill-info">PYTHON</span>
+                <span id="secretBadge" class="pill pill-safe hidden">0 Secrets Redacted</span>
+              </div>
+              <p id="reportSummary" class="summary-text"></p>
+              <div id="aiNoteBox" class="ai-note hidden">
+                <strong>AI Reviewer Note (Redacted Input):</strong>
+                <span id="aiNoteText"></span>
+              </div>
+              <div id="metricsRow" class="metrics-row"></div>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <span class="muted">Filter severity:</span>
+            <button type="button" class="filter-chip active" data-severity="all">All (<span id="cntAll">0</span>)</button>
+            <button type="button" class="filter-chip sev-critical" data-severity="critical">Critical (<span id="cntCritical">0</span>)</button>
+            <button type="button" class="filter-chip sev-high" data-severity="high">High (<span id="cntHigh">0</span>)</button>
+            <button type="button" class="filter-chip sev-medium" data-severity="medium">Medium (<span id="cntMedium">0</span>)</button>
+            <button type="button" class="filter-chip sev-low" data-severity="low">Low (<span id="cntLow">0</span>)</button>
+          </div>
+
+          <div id="findingsList" class="findings-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Review History -->
+    <section class="panel history-panel">
+      <div class="panel-header">
+        <h2>Recent Review History</h2>
+        <span class="muted">Persisted in SQLite (redacted previews only)</span>
+      </div>
+      <div id="historyContainer" class="history-table-wrap">
+        <p class="muted">No reviews recorded yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CodeLens AI v1.0.0 · Built with FastAPI, Python AST, SQLite &amp; Responsible-AI Secret Redaction</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

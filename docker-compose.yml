@@ -1,0 +1,15 @@
+services:
+  codelens-ai:
+    build: .
+    container_name: codelens-ai
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - codelens_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  codelens_data:
