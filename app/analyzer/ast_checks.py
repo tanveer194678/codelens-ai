@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast
-from typing import Iterable
+from collections.abc import Iterable
 
 from app.schemas import CodeMetrics, Finding
 
@@ -54,8 +54,7 @@ def _max_nesting_depth(node: ast.AST, depth: int = 0) -> int:
         ):
             next_depth = depth
         child_depth = _max_nesting_depth(child, next_depth)
-        if child_depth > max_depth:
-            max_depth = child_depth
+        max_depth = max(max_depth, child_depth)
     return max_depth
 
 
@@ -81,11 +80,14 @@ def _check_unused_imports(tree: ast.AST, lines: list[str]) -> list[Finding]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
             for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "__all__":
-                    if isinstance(node.value, (ast.List, ast.Tuple, ast.Set)):
-                        for elt in node.value.elts:
-                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
-                                used_names.add(elt.value)
+                if (
+                    isinstance(target, ast.Name)
+                    and target.id == "__all__"
+                    and isinstance(node.value, (ast.List, ast.Tuple, ast.Set))
+                ):
+                    for elt in node.value.elts:
+                        if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                            used_names.add(elt.value)
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -343,20 +345,23 @@ def analyze_python_ast(code: str, lines: list[str], base_metrics: CodeMetrics) -
         # Equality comparison to None / True / False
         if isinstance(node, ast.Compare):
             for op, comp in zip(node.ops, node.comparators):
-                if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(comp, ast.Constant):
-                    if comp.value is None:
-                        findings.append(
-                            Finding(
-                                rule_id="PY-012",
-                                title="Use 'is None' / 'is not None' instead of == / !=",
-                                severity="low",
-                                category="style",
-                                line=node.lineno,
-                                snippet=_line_snippet(lines, node.lineno),
-                                explanation="Custom __eq__ overrides can produce unexpected results when comparing to None.",
-                                suggestion="Replace '== None' with 'is None' and '!= None' with 'is not None'.",
-                            )
+                if (
+                    isinstance(op, (ast.Eq, ast.NotEq))
+                    and isinstance(comp, ast.Constant)
+                    and comp.value is None
+                ):
+                    findings.append(
+                        Finding(
+                            rule_id="PY-012",
+                            title="Use 'is None' / 'is not None' instead of == / !=",
+                            severity="low",
+                            category="style",
+                            line=node.lineno,
+                            snippet=_line_snippet(lines, node.lineno),
+                            explanation="Custom __eq__ overrides can produce unexpected results when comparing to None.",
+                            suggestion="Replace '== None' with 'is None' and '!= None' with 'is not None'.",
                         )
+                    )
 
         # Shadowing Python builtins in variable assignment
         if isinstance(node, ast.Assign):

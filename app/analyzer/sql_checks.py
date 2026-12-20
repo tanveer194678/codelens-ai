@@ -140,7 +140,7 @@ def analyze_sql(code: str, lines: list[str], base_metrics: CodeMetrics) -> tuple
             )
 
         # SQL-006: Unbounded SELECT without LIMIT / TOP / aggregate
-        is_select = upper.startswith("SELECT") or upper.startswith("WITH")
+        is_select = upper.startswith(("SELECT", "WITH"))
         has_bound = bool(re.search(r"\b(LIMIT|FETCH\s+FIRST|TOP\s+\d+)\b", upper))
         has_agg_only = bool(re.search(r"\b(COUNT|SUM|AVG|MIN|MAX)\s*\(", upper)) and "GROUP BY" not in upper
         if is_select and " FROM " in upper and not has_bound and not has_agg_only:

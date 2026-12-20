@@ -4,14 +4,21 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Iterator
 
 from app.analyzer.engine import AnalysisResult
 from app.config import settings
-from app.schemas import AnalyticsSummary, CodeMetrics, Finding, ReviewListItem, ReviewResponse, SeverityCounts
+from app.schemas import (
+    AnalyticsSummary,
+    CodeMetrics,
+    Finding,
+    ReviewListItem,
+    ReviewResponse,
+    SeverityCounts,
+)
 
 
 class ReviewRepository:
@@ -56,7 +63,7 @@ class ReviewRepository:
             conn.close()
 
     def save_review(self, title: str, filename: str | None, result: AnalysisResult) -> ReviewResponse:
-        created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        created_at = datetime.now(UTC).isoformat(timespec="seconds")
         with self._connect() as conn:
             cur = conn.execute(
                 """

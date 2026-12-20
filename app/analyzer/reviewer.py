@@ -59,9 +59,11 @@ class DeterministicReviewer(ReviewProvider):
         total = len(findings)
         if total == 0:
             return (
-                f"Clean {language.upper()} review ({score}/100, Grade {grade}). "
-                "No security, bug-risk, performance, or maintainability issues were triggered "
-                "across the analyzed ruleset. Consider pairing this check with unit tests and peer review.",
+                (
+                    f"Clean {language.upper()} review ({score}/100, Grade {grade}). "
+                    "No security, bug-risk, performance, or maintainability issues were triggered "
+                    "across the analyzed ruleset. Consider pairing this check with unit tests and peer review."
+                ),
                 None,
             )
 
@@ -71,9 +73,11 @@ class DeterministicReviewer(ReviewProvider):
         )[:3]
         top_refs = ", ".join(f"{f.rule_id} (L{f.line}: {f.title})" for f in priority_items)
         parts = [
-            f"{language.upper()} review scored {score}/100 (Grade {grade}) with {total} finding(s): "
-            f"{severity_counts.critical} critical, {severity_counts.high} high, "
-            f"{severity_counts.medium} medium, and {severity_counts.low} low.",
+            (
+                f"{language.upper()} review scored {score}/100 (Grade {grade}) with {total} finding(s): "
+                f"{severity_counts.critical} critical, {severity_counts.high} high, "
+                f"{severity_counts.medium} medium, and {severity_counts.low} low."
+            ),
             f"Top priorities: {top_refs}.",
         ]
         if secrets_redacted > 0:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse
@@ -31,9 +32,11 @@ def format_markdown_report(review: ReviewResponse) -> str:
         "",
         f"- **Language:** `{review.language}`",
         f"- **Score:** **{review.score}/100 (Grade {review.grade})**",
-        f"- **Findings:** {review.severity_counts.critical} Critical · "
-        f"{review.severity_counts.high} High · {review.severity_counts.medium} Medium · "
-        f"{review.severity_counts.low} Low",
+        (
+            f"- **Findings:** {review.severity_counts.critical} Critical · "
+            f"{review.severity_counts.high} High · {review.severity_counts.medium} Medium · "
+            f"{review.severity_counts.low} Low"
+        ),
         f"- **Secrets Redacted:** {review.secrets_redacted}",
         f"- **Reviewer Mode:** {review.reviewer_mode}",
         "",
@@ -107,8 +110,8 @@ def create_app(db_path: Path | None = None) -> FastAPI:
 
     @app.post("/api/reviews/upload", response_model=ReviewResponse, status_code=201, tags=["Reviews"])
     async def upload_and_review(
-        file: UploadFile = File(...),
-        title: str | None = Query(default=None, max_length=120),
+        file: Annotated[UploadFile, File()],
+        title: Annotated[str | None, Query(max_length=120)] = None,
     ) -> ReviewResponse:
         filename = file.filename or "upload.py"
         suffix = Path(filename).suffix.lower()
